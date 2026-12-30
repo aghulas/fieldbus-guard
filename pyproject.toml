@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "fieldbus-guard"
+version = "0.1.0"
+description = "Guarded writes to building equipment (Modbus, BACnet, EXOline): equipment profiles, prepare / confirm, device lock, journal."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+keywords = ["modbus", "bacnet", "exoline", "bms", "hvac", "building-automation", "safety"]
+authors = [{ name = "aghulas" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: System :: Hardware",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: POSIX",
+    "Typing :: Typed",
+]
+dependencies = ["jsonschema>=4.20"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.24"]
+
+[project.urls]
+Homepage = "https://github.com/aghulas/fieldbus-guard"
+Source = "https://github.com/aghulas/fieldbus-guard"
+Issues = "https://github.com/aghulas/fieldbus-guard/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fieldbus_guard"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

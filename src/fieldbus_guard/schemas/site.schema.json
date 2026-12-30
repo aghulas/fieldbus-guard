@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:schema:equipment-site:1",
+  "title": "Site declaration",
+  "description": "Equipment of a site: addresses, wiring, channels in service. Private, outside any repository, without secrets. Chooses and restricts; never opens a right the profile does not carry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "equipment"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "equipment": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "profile",
+          "channels",
+          "read"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "identity": {
+            "description": "What identifies the device whatever the channel (serial number, MAC). Used by the lock and the token. A device is declared only once.",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{2,}$"
+          },
+          "profile": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "version",
+              "sha256"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            }
+          },
+          "channels": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "modbus": {
+                "$ref": "#/$defs/modbusLink"
+              },
+              "bacnet": {
+                "$ref": "#/$defs/bacnetLink"
+              },
+              "exoline": {
+                "$ref": "#/$defs/exolineLink"
+              },
+              "exosocket": {
+                "$ref": "#/$defs/exosocketLink"
+              }
+            }
+          },
+          "read": {
+            "description": "Read channel in service.",
+            "$ref": "#/$defs/channel"
+          },
+          "write": {
+            "description": "Write channel in service. Absent: no write. Never any automatic fallback to another.",
+            "$ref": "#/$defs/channel"
+          },
+          "write_by_family": {
+            "description": "Write channel of one family of rights or one block, to switch type by type. A point only ever has one channel.",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/channel"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "wiring": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "restrict": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "closed": {
+                "description": "Points or blocks closed to writing here.",
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": [
+                        "number",
+                        "string"
+                      ]
+                    },
+                    "max": {
+                      "type": [
+                        "number",
+                        "string"
+                      ]
+                    }
+                  }
+                }
+              },
+              "allowed": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": [
+                      "string",
+                      "number",
+                      "boolean"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "home_assistant": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "prefix": {
+                "type": "string"
+              }
+            }
+          },
+          "model_checked": {
+            "description": "Date of the on-site check of the model, when the software version cannot be read.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        },
+        "dependentRequired": {
+          "write": [
+            "identity"
+          ],
+          "write_by_family": [
+            "write"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "channel": {
+      "enum": [
+        "modbus",
+        "bacnet",
+        "exoline",
+        "exosocket"
+      ]
+    },
+    "modbusLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "unit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "transport": {
+          "enum": [
+            "tcp",
+            "rtu_tcp",
+            "serial"
+          ]
+        },
+        "serial": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "device",
+            "baud"
+          ],
+          "properties": {
+            "device": {
+              "type": "string",
+              "minLength": 1
+            },
+            "baud": {
+              "type": "integer",
+              "minimum": 300
+            },
+            "parity": {
+              "enum": [
+                "N",
+                "E",
+                "O"
+              ]
+            },
+            "stop_bits": {
+              "enum": [
+                1,
+                2
+              ]
+            },
+            "data_bits": {
+              "enum": [
+                7,
+                8
+              ]
+            }
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "serial"
+          ],
+          "properties": {
+            "host": false,
+            "port": false,
+            "transport": {
+              "const": "serial"
+            },
+            "unit": {
+              "minimum": 1,
+              "maximum": 247
+            }
+          }
+        },
+        {
+          "required": [
+            "host",
+            "transport"
+          ],
+          "properties": {
+            "serial": false,
+            "transport": {
+              "const": "rtu_tcp"
+            },
+            "unit": {
+              "minimum": 1,
+              "maximum": 247
+            }
+          }
+        },
+        {
+          "required": [
+            "host"
+          ],
+          "properties": {
+            "serial": false,
+            "transport": {
+              "const": "tcp"
+            }
+          }
+        }
+      ],
+      "description": "On a serial line, address 0 broadcasts to the whole bus: forbidden."
+    },
+    "bacnetLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "device_instance"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "device_instance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4194302
+        }
+      }
+    },
+    "exolineLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "pla",
+        "ela",
+        "table_sha256"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "pla": {
+          "description": "First address byte of the controller in the frame.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "ela": {
+          "description": "Second address byte.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "table_sha256": {
+          "description": "Fingerprint of the private table: any other table is refused.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "exosocketLink": {
+      "description": "Credentials stay in the system keychain, never here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "table_sha256"
+      ],
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "table_sha256": {
+          "description": "Fingerprint of the private table: any other table is refused.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

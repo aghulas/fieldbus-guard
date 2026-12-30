@@ -1,0 +1,1415 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:schema:equipment-profile:1",
+  "title": "Equipment profile",
+  "description": "What a model of equipment exposes, on every channel, and what may be written to it. Any unknown key is refused: a typo on a bound must block loading. What a schema cannot express is checked by fieldbus_guard.profile.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "version",
+    "label",
+    "vendor",
+    "sources",
+    "channels",
+    "points",
+    "writes",
+    "forbidden"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "label": {
+      "$ref": "#/$defs/localized"
+    },
+    "vendor": {
+      "type": "string"
+    },
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "software": {
+      "description": "Controller software versions the profile was written for. Any other version, or an unreadable one: no write.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string"
+      }
+    },
+    "sources": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "rights"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "rights": {
+            "description": "Right to publish what the profile takes from this source.",
+            "enum": [
+              "publishable",
+              "to_check",
+              "private"
+            ]
+          }
+        }
+      }
+    },
+    "variants": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/localized"
+      }
+    },
+    "wiring": {
+      "description": "Wiring facts declared by the site, with their possible values. A right may depend on one (requires).",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "values"
+        ],
+        "properties": {
+          "label": {
+            "$ref": "#/$defs/localized"
+          },
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "channels": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "modbus": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "max_per_request",
+            "max_gap"
+          ],
+          "properties": {
+            "max_per_request": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 125
+            },
+            "max_gap": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Largest gap bridged when grouping reads, and only if every address in the gap is known to the profile."
+            },
+            "functions": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "transport": {
+              "description": "Factory settings. The network address and the actual settings belong to the site.",
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "enum": [
+                    "tcp",
+                    "rtu_tcp",
+                    "serial"
+                  ]
+                },
+                "port": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65535
+                },
+                "unit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                },
+                "baud": {
+                  "type": "integer",
+                  "minimum": 300
+                },
+                "parity": {
+                  "enum": [
+                    "N",
+                    "E",
+                    "O"
+                  ]
+                },
+                "stop_bits": {
+                  "enum": [
+                    1,
+                    2
+                  ]
+                },
+                "data_bits": {
+                  "enum": [
+                    7,
+                    8
+                  ]
+                }
+              }
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "bacnet": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "priority": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "default",
+                "highest"
+              ],
+              "properties": {
+                "default": {
+                  "type": "integer",
+                  "minimum": 8,
+                  "maximum": 16
+                },
+                "highest": {
+                  "type": "integer",
+                  "minimum": 8,
+                  "maximum": 16
+                }
+              }
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "exoline": {
+          "$ref": "#/$defs/tableChannel"
+        },
+        "exosocket": {
+          "$ref": "#/$defs/tableChannel"
+        }
+      }
+    },
+    "points": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/point"
+      }
+    },
+    "groups": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/localized"
+      }
+    },
+    "writes": {
+      "description": "THE whitelist: a point that is not here is never written, on any channel.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/write"
+      }
+    },
+    "forbidden": {
+      "description": "Prohibitions, valid on every channel and when restoring a batch of points. Wins over writes. Without values: the whole point. Does not cover a full restore done outside the profile.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5
+          },
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "blocks": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/block"
+      }
+    },
+    "linked": {
+      "description": "Constraints between written points.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule",
+          "points",
+          "effect"
+        ],
+        "properties": {
+          "rule": {
+            "description": "ordered: non-decreasing values. together: to be changed together.",
+            "enum": [
+              "ordered",
+              "together"
+            ]
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "effect": {
+            "enum": [
+              "refuse",
+              "warn"
+            ]
+          }
+        }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "label",
+          "set"
+        ],
+        "properties": {
+          "label": {
+            "$ref": "#/$defs/localized"
+          },
+          "set": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "$ref": "#/$defs/scalar"
+            }
+          },
+          "consequence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "hold": {
+      "description": "Value to be rewritten periodically to stay in control.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "point",
+        "value",
+        "period_s",
+        "max_duration_s",
+        "released_by"
+      ],
+      "properties": {
+        "point": {
+          "$ref": "#/$defs/id"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        },
+        "period_s": {
+          "type": "number",
+          "minimum": 5
+        },
+        "max_duration_s": {
+          "description": "null: to be decided; the hold stays closed.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 2678400
+        },
+        "released_by": {
+          "description": "Commands that must stop the hold first.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "faults": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "point"
+        ],
+        "properties": {
+          "point": {
+            "$ref": "#/$defs/id"
+          },
+          "critical": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ignore": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "views": {
+      "description": "Points read by a summary, in order.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "loops": {
+      "description": "Control loops, for a descriptor.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "label"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "heating_circuit",
+              "cascade",
+              "heat_generator",
+              "room",
+              "ventilation",
+              "dhw",
+              "other"
+            ]
+          },
+          "label": {
+            "$ref": "#/$defs/localized"
+          },
+          "setpoint": {
+            "$ref": "#/$defs/id"
+          },
+          "setpoint_setting": {
+            "$ref": "#/$defs/id"
+          },
+          "measured": {
+            "$ref": "#/$defs/id"
+          },
+          "actuators": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role",
+                "point"
+              ],
+              "properties": {
+                "role": {
+                  "enum": [
+                    "open",
+                    "close",
+                    "pump",
+                    "modulation"
+                  ]
+                },
+                "point": {
+                  "$ref": "#/$defs/id"
+                }
+              }
+            }
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      }
+    },
+    "consequences": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "open_questions": {
+      "description": "What is not settled; never filled in silently.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "text": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      }
+    },
+    "software_unreadable": {
+      "description": "Why the version cannot be read from the device. The site must then date an on-site check (model_checked), otherwise no write.",
+      "type": "string",
+      "minLength": 5
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]*$"
+    },
+    "localized": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z]{2,3}$"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "scalar": {
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "tableChannel": {
+      "description": "Channel whose addresses come from a private table. The profile carries none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "table"
+      ],
+      "properties": {
+        "table": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "software"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/id"
+            },
+            "software": {
+              "type": "string"
+            },
+            "checked_against": {
+              "enum": [
+                "modbus",
+                "bacnet"
+              ]
+            }
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "proof": {
+      "description": "What is established for this point on this channel. documented: by a manual. read: read on a device. compared: read and equal through another channel, non-zero value. written: written and read back.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "read": {
+          "enum": [
+            "documented",
+            "read",
+            "compared"
+          ]
+        },
+        "write": {
+          "enum": [
+            "none",
+            "documented",
+            "written"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "codes": {
+      "description": "Named value (or true / false) to channel code. Integers; active / inactive are accepted for BACnet binary objects.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          },
+          {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        ]
+      }
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "type",
+        "kind",
+        "access"
+      ],
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/localized"
+        },
+        "description": {
+          "$ref": "#/$defs/localized"
+        },
+        "type": {
+          "enum": [
+            "number",
+            "boolean",
+            "enum",
+            "flags",
+            "time_of_day",
+            "month_day"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "live",
+            "setting",
+            "diagnostic",
+            "counter",
+            "state"
+          ]
+        },
+        "unit": {
+          "description": "Empty string: dimensionless. null: unknown unit.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "values": {
+          "description": "Named values of an enumeration.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/localized"
+          }
+        },
+        "flags": {
+          "description": "Flag to mask.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
+        "device_range": {
+          "description": "Range of the device, from its manual. This is not a safety bound.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "optional": {
+          "description": "Missing on some machines: an undefined value is not a fault.",
+          "type": "boolean"
+        },
+        "group": {
+          "$ref": "#/$defs/id"
+        },
+        "variant": {
+          "$ref": "#/$defs/id"
+        },
+        "vendor_codes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "source": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          }
+        },
+        "access": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "modbus": {
+              "description": "word = value * words_per_unit + word_offset.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "table",
+                "address",
+                "encoding"
+              ],
+              "properties": {
+                "table": {
+                  "enum": [
+                    "coil",
+                    "discrete",
+                    "input",
+                    "holding"
+                  ]
+                },
+                "address": {
+                  "description": "Zero-based.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                },
+                "encoding": {
+                  "enum": [
+                    "bit",
+                    "u16",
+                    "s16",
+                    "f32_high_first",
+                    "hhmm",
+                    "mmdd"
+                  ]
+                },
+                "words_per_unit": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "word_offset": {
+                  "type": "integer"
+                },
+                "absent": {
+                  "description": "Raw words, tested before the sign, meaning \"no measurement\".",
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  }
+                },
+                "zero_may_be_absent": {
+                  "description": "The channel returns 0 for a missing measurement. With optional on the point, a 0 word reads as \"no measurement\"; without optional it stays 0.",
+                  "type": "boolean"
+                },
+                "codes": {
+                  "$ref": "#/$defs/codes"
+                },
+                "aliases": {
+                  "description": "Other registers of the same signal, same table, one word each: a copy over two words lists both, an integer copy of a float is a single word. The library cannot guess a missing one. Never written.",
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  }
+                },
+                "proof": {
+                  "$ref": "#/$defs/proof"
+                }
+              }
+            },
+            "bacnet": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "object"
+              ],
+              "properties": {
+                "object": {
+                  "$ref": "#/$defs/bacnetObject"
+                },
+                "codes": {
+                  "$ref": "#/$defs/codes"
+                },
+                "proof": {
+                  "$ref": "#/$defs/proof"
+                },
+                "value_offset": {
+                  "description": "present-value = value + value_offset. Required for a number read from a multi-state object, which counts from 1.",
+                  "type": "integer"
+                }
+              }
+            },
+            "exoline": {
+              "$ref": "#/$defs/tableAccess"
+            },
+            "exosocket": {
+              "$ref": "#/$defs/tableAccess"
+            }
+          }
+        },
+        "secret": {
+          "description": "Value never displayed, published or logged.",
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "enum"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "values"
+            ]
+          },
+          "else": {
+            "properties": {
+              "values": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "flags"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "flags"
+            ]
+          },
+          "else": {
+            "properties": {
+              "flags": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "number"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "unit"
+            ]
+          }
+        }
+      ]
+    },
+    "tableAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "signal"
+      ],
+      "properties": {
+        "signal": {
+          "description": "Name in the private table. Never an address.",
+          "type": "string"
+        },
+        "codes": {
+          "$ref": "#/$defs/codes"
+        },
+        "proof": {
+          "$ref": "#/$defs/proof"
+        }
+      }
+    },
+    "requirement": {
+      "description": "Condition, evaluated by code at preparation and at confirmation. An unreadable value fulfils no condition.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "wiring",
+            "is"
+          ],
+          "properties": {
+            "wiring": {
+              "$ref": "#/$defs/id"
+            },
+            "is": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "flags_off"
+          ],
+          "properties": {
+            "point": {
+              "$ref": "#/$defs/id"
+            },
+            "flags_off": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "in"
+          ],
+          "properties": {
+            "point": {
+              "$ref": "#/$defs/id"
+            },
+            "in": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/scalar"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "min"
+          ],
+          "properties": {
+            "point": {
+              "$ref": "#/$defs/id"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "point",
+            "max"
+          ],
+          "properties": {
+            "point": {
+              "$ref": "#/$defs/id"
+            },
+            "max": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "backup_max_age_h"
+          ],
+          "properties": {
+            "backup_max_age_h": {
+              "description": "Full backup less than N hours old.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "agreed_window"
+          ],
+          "properties": {
+            "agreed_window": {
+              "description": "Within a window agreed with the operator.",
+              "const": true
+            }
+          }
+        }
+      ]
+    },
+    "write": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "channels",
+        "level",
+        "risk",
+        "restorable"
+      ],
+      "properties": {
+        "family": {
+          "$ref": "#/$defs/id"
+        },
+        "channels": {
+          "description": "Channels through which the point may be written. Required: adding an address to read never opens writing.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "modbus",
+              "bacnet",
+              "exoline",
+              "exosocket"
+            ]
+          }
+        },
+        "limits": {
+          "description": "Safety bounds, inclusive.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "max": {
+              "type": [
+                "number",
+                "string"
+              ]
+            }
+          }
+        },
+        "allowed": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/scalar"
+          }
+        },
+        "unbounded": {
+          "description": "Absence of a bound, in black and white. to_decide: the right stays closed until it is settled.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "reason"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "to_decide",
+                "accepted"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 5
+            }
+          }
+        },
+        "level": {
+          "enum": [
+            "user",
+            "installer"
+          ]
+        },
+        "risk": {
+          "enum": [
+            "comfort",
+            "regulation"
+          ]
+        },
+        "impulse": {
+          "description": "Impulse command: no useful previous value.",
+          "type": "boolean"
+        },
+        "restorable": {
+          "type": "boolean"
+        },
+        "requires": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/requirement"
+          }
+        },
+        "verify": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "delay_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tolerance": {
+              "type": "number",
+              "minimum": 0
+            },
+            "impossible": {
+              "type": "string"
+            }
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "releasable": {
+          "description": "Releasing a BACnet priority is allowed. Absent: no.",
+          "type": "boolean"
+        },
+        "check_current": {
+          "description": "Also refuse when the value in place is unreadable or out of bounds: sign of a wrong address.",
+          "type": "boolean"
+        },
+        "warns": {
+          "description": "Warnings of the preview, shown when the condition holds and for the given value. Without when or value: always.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "message"
+            ],
+            "properties": {
+              "when": {
+                "$ref": "#/$defs/requirement"
+              },
+              "value": {
+                "description": "Only for this requested value.",
+                "$ref": "#/$defs/scalar"
+              },
+              "message": {
+                "$ref": "#/$defs/localized"
+              }
+            }
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "limits"
+          ]
+        },
+        {
+          "required": [
+            "allowed"
+          ]
+        },
+        {
+          "required": [
+            "unbounded"
+          ]
+        }
+      ]
+    },
+    "block": {
+      "description": "Set of words read or written by a codec: named, versioned, tested code. The owned addresses are explicit; no point of writes may target them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "codec",
+        "owns",
+        "access"
+      ],
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/localized"
+        },
+        "codec": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+@\\d+$"
+        },
+        "params": {
+          "type": "object"
+        },
+        "owns": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "modbus": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "table",
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "table": {
+                    "enum": [
+                      "coil",
+                      "discrete",
+                      "input",
+                      "holding"
+                    ]
+                  },
+                  "from": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  },
+                  "to": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  }
+                }
+              }
+            },
+            "bacnet": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/bacnetObject"
+              }
+            },
+            "exoline": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "description": "Signal pattern, for EXOline and EXOsocket alike.",
+                "type": "string"
+              }
+            }
+          }
+        },
+        "access": {
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "replaces": {
+          "description": "What a write replaces in the block.",
+          "enum": [
+            "day",
+            "all"
+          ]
+        },
+        "channels": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "modbus",
+              "bacnet",
+              "exoline",
+              "exosocket"
+            ]
+          }
+        },
+        "restorable": {
+          "type": "boolean"
+        },
+        "level": {
+          "enum": [
+            "user",
+            "installer"
+          ]
+        },
+        "risk": {
+          "enum": [
+            "comfort",
+            "regulation"
+          ]
+        },
+        "descriptor_format": {
+          "enum": [
+            "weekly_intervals",
+            "weekly_intervals_setpoints",
+            "none"
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "access": {
+            "const": "write"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "replaces",
+          "channels",
+          "restorable",
+          "level",
+          "risk"
+        ]
+      }
+    },
+    "bacnetObject": {
+      "type": "string",
+      "pattern": "^(analog-input|analog-output|analog-value|binary-input|binary-output|binary-value|multi-state-input|multi-state-output|multi-state-value|integer-value|positive-integer-value|large-analog-value|accumulator|time-value|schedule|calendar|device),(0|[1-9][0-9]{0,6})$"
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "software"
+      ]
+    },
+    {
+      "required": [
+        "software_unreadable"
+      ]
+    }
+  ]
+}

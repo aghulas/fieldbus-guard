@@ -1,0 +1,17 @@
+build/
+dist/
+*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+state/
+
+# Never in this repository: real sites, real profiles, private address tables, captures, journals.
+*.pcap
+*.pcapng
+*.jsonl
+*.lock
+sites/
+private/
